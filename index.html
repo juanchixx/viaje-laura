@@ -41,6 +41,13 @@ a{color:inherit}
 .bar-txt{flex:1;min-width:0}
 .bar-label{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .bar-main{font-family:var(--display);font-weight:800;font-size:24px;line-height:1.05;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-main{display:flex;align-items:center;gap:8px}
+.bar-main [class*="ff-"]{font-size:26px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar-ico{font-size:18px;line-height:1}
+.flag{display:inline-flex;flex:none;width:26px;height:18px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.flag i{flex:1;height:100%;background-size:26px 18px;background-repeat:no-repeat}
+@media (prefers-reduced-motion:no-preference){.flag i{animation:flagwave 1.4s ease-in-out infinite alternate}}
+@keyframes flagwave{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px);filter:brightness(.82)}}
 .bar-sub{font-family:var(--mono);font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd{display:inline-flex;gap:10px;font-variant-numeric:tabular-nums}
 .cd span{display:inline-flex;align-items:baseline;gap:2px}
@@ -705,6 +712,34 @@ ITINERARIO.forEach(s=>{
   routeEl.appendChild(li);s.li=li;
 });
 
+/* ================== Banderas y emojis del encabezado ================== */
+const FLAG_SVG={
+ AR:'<rect width="30" height="20" fill="#74ACDF"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><circle cx="15" cy="10" r="2.2" fill="#F6B40E"/>',
+ DE:'<rect width="30" height="20" fill="#FFCE00"/><rect width="30" height="13.33" fill="#DD0000"/><rect width="30" height="6.67" fill="#000"/>',
+ FR:'<rect width="30" height="20" fill="#EF4135"/><rect width="20" height="20" fill="#fff"/><rect width="10" height="20" fill="#0055A4"/>',
+ CZ:'<rect width="30" height="20" fill="#D7141A"/><rect width="30" height="10" fill="#fff"/><path d="M0 0L15 10L0 20Z" fill="#11457E"/>',
+ PL:'<rect width="30" height="20" fill="#DC143C"/><rect width="30" height="10" fill="#fff"/>',
+ HU:'<rect width="30" height="20" fill="#477050"/><rect width="30" height="13.33" fill="#fff"/><rect width="30" height="6.67" fill="#CE2939"/>',
+ BE:'<rect width="30" height="20" fill="#EF3340"/><rect width="20" height="20" fill="#FDDA24"/><rect width="10" height="20" fill="#000"/>',
+ SCO:'<rect width="30" height="20" fill="#0065BD"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="3.4"/>',
+ ENG:'<rect width="30" height="20" fill="#fff"/><rect x="12.5" width="5" height="20" fill="#CE1124"/><rect y="7.5" width="30" height="5" fill="#CE1124"/>',
+ ES:'<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>'
+};
+const FLAG_OF={"Argentina":"AR","Alemania":"DE","Francia":"FR","República Checa":"CZ","Polonia":"PL","Hungría":"HU","Bélgica":"BE","Escocia":"SCO","Inglaterra":"ENG","España":"ES"};
+const flagOf=(s,i)=>FLAG_OF[s.country.split(" · ")[0]]||"AR";
+function flagHTML(code){
+  const url=`url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" preserveAspectRatio="none">${FLAG_SVG[code]}</svg>`)}')`;
+  let h="";for(let k=0;k<10;k++)h+=`<i style="background-image:${url};background-position:${-k*2.6}px 0;animation-delay:${(k*.09).toFixed(2)}s"></i>`;
+  return `<span class="flag" role="img" aria-label="Bandera">${h}</span>`;
+}
+function wEmoji(c,day){
+  if(c===0)return day===0?"🌙":"☀️";if(c===1)return day===0?"🌙":"🌤️";if(c===2)return "⛅";if(c===3)return "☁️";
+  if(c===45||c===48)return "🌫️";if(c>=51&&c<=57)return "🌦️";if(c>=61&&c<=67)return "🌧️";if(c>=71&&c<=77)return "❄️";
+  if(c>=80&&c<=82)return "🌦️";if(c===85||c===86)return "🌨️";if(c>=95)return "⛈️";return "";
+}
+let mainKey="";
+function setMain(key,html){if(key===mainKey)return;mainKey=key;bar.main.innerHTML=html}
+
 /* ================== Estado del viaje ================== */
 function currentIndex(d){
   let idx=-1;
@@ -727,7 +762,7 @@ function update(){
   if(t<startMs){
     let r=Math.max(0,startMs-t);const D=Math.floor(r/DAY);r-=D*DAY;const H=Math.floor(r/36e5);r-=H*36e5;const M=Math.floor(r/6e4);const S=Math.floor((r-M*6e4)/1e3);
     bar.label.textContent="Laura despega en";
-    bar.main.innerHTML=`<span class="cd"><span>${D}<i>d</i></span><span>${pad(H)}<i>h</i></span><span>${pad(M)}<i>m</i></span><span>${pad(S)}<i>s</i></span></span>`;
+    mainKey="";bar.main.innerHTML=`<span class="cd"><span>${D}<i>d</i></span><span>${pad(H)}<i>h</i></span><span>${pad(M)}<i>m</i></span><span>${pad(S)}<i>s</i></span></span>`;
     bar.sub.textContent=`Sale de Córdoba el Mié 25 Nov a las ${timeIn(CORDOBA_TZ,new Date(startMs))} · ${VUELOS[0].num}`;
     if(bar.btn.getAttribute("href")!=="#itinerario"){bar.btn.href="#itinerario";bar.btn.textContent="Ver recorrido"}
     bar.prog.style.width="0%";
@@ -735,35 +770,35 @@ function update(){
     const v=phase.v,s=ITINERARIO[0];
     if(phase.kind==="air"){
       bar.label.textContent="Laura está volando";
-      bar.main.textContent=`${v.from} → ${v.to} · ${v.num}`;
-      bar.sub.textContent=`Llega ${timeIn(v.arrTz,new Date(v.arrMs))} hora local (${timeIn(CORDOBA_TZ,new Date(v.arrMs))} en Córdoba) · faltan ${dur(v.arrMs-t)}`;
+      setMain(`✈:${v.num}`,`<span class="bar-ico">✈️</span>${v.from} → ${v.to} · ${v.num}`);
+      bar.sub.textContent=`Llega ${timeIn(v.arrTz,new Date(v.arrMs))} hora local (ARG ${timeIn(CORDOBA_TZ,new Date(v.arrMs))}) · faltan ${dur(v.arrMs-t)}`;
     }else{
       const n=phase.next;
       bar.label.textContent="Laura está en escala";
-      bar.main.textContent=`${v.toName.split(",")[0]} · ${timeIn(v.arrTz,d)}`;
-      bar.sub.textContent=`${n.num} a ${n.toName} sale ${timeIn(n.depTz,new Date(n.depMs))} (${timeIn(CORDOBA_TZ,new Date(n.depMs))} en Córdoba)`;
+      setMain("esc",`<span class="bar-ico">🛄</span>${v.toName.split(",")[0]}`);
+      bar.sub.textContent=`${n.num} a ${n.toName} sale ${timeIn(n.depTz,new Date(n.depMs))} (ARG ${timeIn(CORDOBA_TZ,new Date(n.depMs))})`;
     }
     if(bar.btn.getAttribute("href")!=="#"+s.id){bar.btn.href="#"+s.id;bar.btn.textContent="Ver vuelos"}
     bar.prog.style.width=Math.min(100,(t-startMs)/(endMs-startMs)*100).toFixed(1)+"%";
   }else if(trayecto(t)){
     const v=trayecto(t),arr=new Date(v.arrMs);
     bar.label.textContent="Laura está viajando";
-    bar.main.textContent=`${v.from} → ${v.to}`;
-    bar.sub.textContent=`${v.modo}${v.num?" "+v.num:""} · llega ${timeIn(v.tz||"Europe/Berlin",arr)} (${timeIn(CORDOBA_TZ,arr)} en Córdoba) · faltan ${dur(v.arrMs-t)}`;
+    setMain(`tr:${v.dep}`,`<span class="bar-ico">${v.modo==="Vuelo"?"✈️":v.modo==="Tren"?"🚆":"🚌"}</span>${v.from} → ${v.to}`);
+    bar.sub.textContent=`${v.modo}${v.num?" "+v.num:""} · llega ${timeIn(v.tz||"Europe/Berlin",arr)} (ARG ${timeIn(CORDOBA_TZ,arr)}) · faltan ${dur(v.arrMs-t)}`;
     const s=ITINERARIO[idx];
     if(s&&bar.btn.getAttribute("href")!=="#"+s.id){bar.btn.href="#"+s.id;bar.btn.textContent="Ver agenda"}
     bar.prog.style.width=Math.min(100,(t-startMs)/(endMs-startMs)*100).toFixed(1)+"%";
   }else if(t>endMs||idx<0){
-    bar.label.textContent="El viaje terminó";
-    bar.main.textContent="Laura volvió a Córdoba";
-    bar.sub.textContent=`Hora en Córdoba ${cordH}`;
+    bar.label.textContent="El viaje terminó · Laura volvió a";
+    setMain("fin",`${flagHTML("AR")}<span class="ff-ar">Córdoba</span>`);
+    bar.sub.textContent=`ARG ${cordH}`;
     bar.btn.href="#itinerario";bar.btn.textContent="Ver recorrido";
     bar.prog.style.width="100%";
   }else{
     const s=ITINERARIO[idx];
     bar.label.textContent=`Ahora Laura está en`;
-    bar.main.textContent=`${s.city} · ${timeIn(s.tz,d)}`;
-    bar.sub.textContent=`Allá ${timeIn(s.tz,d)} · Córdoba ${cordH} · `+(s.now?`${s.now.t}° ${s.now.txt.toLowerCase()}`:`típico ${s.clima.max}°/${String(s.clima.min).replace("-","−")}°`);
+    setMain("st:"+idx,`${flagHTML(flagOf(s,idx))}<span class="${ffOf(s,idx)}">${s.city}</span>`);
+    bar.sub.textContent=`Allá ${timeIn(s.tz,d)} · ARG ${cordH} · `+(s.now?`${s.now.t}° ${wEmoji(s.now.code,s.now.day)}`:`típico ${s.clima.max}°/${String(s.clima.min).replace("-","−")}°`);
     if(bar.btn.getAttribute("href")!=="#"+s.id){bar.btn.href="#"+s.id;bar.btn.textContent="Ir a "+s.city.split(" ")[0]}
     bar.prog.style.width=Math.min(100,(t-startMs)/(endMs-startMs)*100).toFixed(1)+"%";
   }
@@ -812,7 +847,7 @@ const deg=n=>String(Math.round(n)).replace("-","−");
 async function loadWeather(){
   try{
     const lat=ITINERARIO.map(s=>s.lat).join(","),lon=ITINERARIO.map(s=>s.lon).join(",");
-    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=16`;
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=16`;
     const r=await fetch(url);if(!r.ok)throw new Error(r.status);
     let data=await r.json();if(!Array.isArray(data))data=[data];
     const d=now();
@@ -823,7 +858,7 @@ async function loadWeather(){
       const day=inTrip?today:s.start;
       const k=w.daily.time.indexOf(day);
       if(inTrip&&w.current){
-        s.now={t:deg(w.current.temperature_2m),txt:WMO[w.current.weather_code]||""};
+        s.now={t:deg(w.current.temperature_2m),txt:WMO[w.current.weather_code]||"",code:w.current.weather_code,day:w.current.is_day};
         s.wt.textContent="Clima ahora";
         s.wd.textContent=`${s.now.t}°`;
         s.ws.textContent=`${s.now.txt}`+(k>=0?` · hoy máx. ${deg(w.daily.temperature_2m_max[k])}° / mín. ${deg(w.daily.temperature_2m_min[k])}°`:"");
